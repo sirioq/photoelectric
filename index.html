@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photoelectric Effect — 9702 Topic 22.2</title>
+<link id="theme-font" rel="stylesheet" href="">
+<style id="theme-style"></style>
+<script>
+MathJax = {
+  tex: { inlineMath: [['\\(','\\)']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea'] },
+  startup: { typeset: true }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<div class="app">
+  <div id="theme-bar" style="text-align:right;margin-bottom:8px;">
+    <select id="themePicker" style="font-size:13px;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;font-family:inherit;">
+      <option value="v1">&#x1F52C;&#xFE0F; Dark Lab</option>
+      <option value="v2">&#x1F4DC; Da Vinci</option>
+      <option value="v3">&#x1F3A9; Dr. Seuss</option>
+      <option value="v4">&#x1F4D3; Notebook</option>
+    </select>
+  </div>
+
+<div class="app">
+  <header>
+    <div class="eyebrow">Cambridge 9702 · Topic 22.2</div>
+    <h1>Photoelectric <span>Effect</span> — Photocell Circuit Simulation</h1>
+  </header>
+
+  <div class="sim-panel"><canvas id="sim" height="620"></canvas></div>
+
+  <div class="controls" style="grid-template-columns:1fr 3fr 1fr;">
+    <div class="card">
+      <div class="card-title">Cathode Metal</div>
+      <div class="metal-grid" id="metalGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Controls</div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="name">Wavelength</span><span class="val" id="freqVal">—</span></div>
+        <input type="range" id="freqSlider" min="100" max="700" step="5" value="375" style="width:100%;">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="name">Intensity</span><span class="val" id="intVal">50%</span></div>
+        <input type="range" id="intSlider" min="10" max="100" step="5" value="50" style="width:100%;">
+      </div>
+      <div class="slider-row" style="margin-bottom:0;">
+        <div class="slider-label"><span class="name">Stopping V<sub>s</sub></span><span class="val red" id="vstopVal">0.00 V</span></div>
+        <input type="range" id="vstopSlider" min="0" max="8" step="0.05" value="0" style="width:100%;">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Key Equations</div>
+      <div style="color:var(--text);line-height:2.6;font-size:13px;">
+        \(hf = \Phi + \tfrac{1}{2}mv^2_{\text{max}}\)<br>
+        \(eV_s = \tfrac{1}{2}mv^2_{\text{max}}\)<br>
+        \(f_0 = \Phi / h\)
+      </div>
+    </div>
+  </div>
+
+
+
+  <footer>INTERACTIVE SIMULATION · 9702 PHYSICS · TOPIC 22.2 PHOTOELECTRIC EFFECT</footer>
+</div>
+
+
+<script>
+const THEME_CSS = {
+  v1: "\n  \n  :root {\n    --bg:#050810;--surface:#0a0f1e;--panel:#0d1428;--border:#1a2a4a;\n    --accent:#f77e9d;--gold:#f59e0b;--green:#10b981;--red:#f77e9d;\n    --muted:#94a3b8;--text:#e2e8f0;\n    --mono:'Courier New',monospace;--sans:Georgia,serif;\n  }\n  *{box-sizing:border-box;margin:0;padding:0;}\n  body{background:var(--bg);color:var(--text);font-family:var(--sans);\n    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 18px 20px;}\n  .app{width:100%;max-width:1100px;}\n  header{text-align:center;padding:10px 0 14px;border-bottom:1px solid var(--border);margin-bottom:14px;}\n  header .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:4px;}\n  header h1{font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#e2e8f0;}\n  header h1 span{color:var(--accent);}\n  .sim-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;}\n  #sim{display:block;width:100%;}\n  .controls{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px;}\n  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}\n  .card-title{font-family:var(--mono);font-size:8px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:9px;}\n  .metal-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}\n  .metal-btn{padding:6px 4px;border-radius:6px;border:1px solid var(--border);background:transparent;\n    color:var(--muted);font-family:var(--mono);font-size:9px;cursor:pointer;text-align:center;transition:all 0.15s;line-height:1.4;}\n  .metal-btn .sym{font-size:13px;font-weight:700;display:block;color:var(--text);}\n  .metal-btn.active{border-color:var(--accent);background:rgba(247,126,157,0.08);color:var(--accent);}\n  .metal-btn.active .sym{color:var(--accent);}\n  .metal-btn:hover:not(.active){background:rgba(255,255,255,0.04);color:var(--text);}\n  .slider-row{margin-bottom:11px;}\n  .slider-row:last-child{margin-bottom:0;}\n  .slider-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}\n  .slider-label .name{font-size:13px;font-weight:600;}\n  .slider-label .val{font-family:var(--mono);font-size:14px;color:var(--accent);}\n  .slider-label .val.red{color:var(--red);font-size:14px;}\n  input[type=range]{width:100%;appearance:none;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}\n  input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;\n    background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 6px var(--accent);cursor:pointer;}\n  #vstopSlider::-webkit-slider-thumb{background:var(--red);box-shadow:0 0 6px var(--red);}\n  .readouts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;}\n  .readout{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 10px 7px;}\n  .readout .r-label{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}\n  .readout .r-value{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);line-height:1;}\n  .readout .r-unit{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px;}\n  .readout.green .r-value{color:var(--green);}\n  .readout.red .r-value{color:var(--red);}\n  .readout.gold .r-value{color:var(--gold);}\n  footer{margin-top:12px;font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:2px;text-align:center;}\n",
+  v2: "\n  \n  :root {\n    --bg:#f5edd8;--surface:#ede0c0;--panel:#e8d8a8;--border:#c8a870;\n    --accent:#7a4a18;--gold:#8a6010;--green:#4a6830;--red:#8a3820;\n    --muted:#8a7050;--text:#2a1808;\n    --mono:'Courier New',monospace;--sans:'Tangerine',Georgia,serif;--script:'Tangerine',cursive;\n  }\n  *{box-sizing:border-box;margin:0;padding:0;}\n  body{background:var(--bg);color:var(--text);font-family:var(--sans);\n    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 18px 20px;}\n  .app{width:100%;max-width:1100px;}\n  header{text-align:center;padding:10px 0 14px;border-bottom:2px solid var(--border);margin-bottom:14px;}\n  header .eyebrow{font-family:'Tangerine',cursive;font-size:18px;font-weight:700;letter-spacing:2px;color:#8a7050;margin-bottom:0;}\n  header h1{font-size:42px;font-weight:700;letter-spacing:1px;color:#2a1808;font-family:'Tangerine',cursive;line-height:1;}\n  header h1 span{color:var(--accent);}\n  .sim-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;}\n  #sim{display:block;width:100%;}\n  .controls{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px;}\n  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}\n  .card-title{font-family:'Tangerine',cursive;font-size:20px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:6px;line-height:1;}\n  .metal-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}\n  .metal-btn{padding:6px 4px;border-radius:6px;border:1px solid var(--border);background:transparent;\n    color:var(--muted);font-family:'Tangerine',cursive;font-size:16px;font-weight:700;cursor:pointer;text-align:center;transition:all 0.15s;line-height:1.2;}\n  .metal-btn .sym{font-size:20px;font-weight:700;display:block;color:var(--text);font-family:'Tangerine',cursive;}\n  .metal-btn.active{border-color:var(--accent);background:rgba(122,74,24,0.12);color:var(--accent);}\n  .metal-btn.active .sym{color:var(--accent);}\n  .metal-btn:hover:not(.active){background:rgba(255,255,255,0.04);color:var(--text);}\n  .slider-row{margin-bottom:11px;}\n  .slider-row:last-child{margin-bottom:0;}\n  .slider-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}\n  .slider-label .name{font-size:24px;font-weight:700;font-family:'Tangerine',cursive;line-height:1;}\n  .slider-label .val{font-family:'Tangerine',cursive;font-size:22px;font-weight:700;color:var(--accent);}\n  .slider-label .val.red{color:var(--red);font-size:22px;font-weight:700;}\n  input[type=range]{width:100%;appearance:none;height:2px;border-radius:0;background:var(--border);outline:none;cursor:pointer;}\n  input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;\n    background:var(--accent);border:2px solid var(--bg);box-shadow:none;cursor:pointer;}\n  #vstopSlider::-webkit-slider-thumb{background:var(--red);box-shadow:none;}\n  .readouts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;}\n  .readout{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 10px 7px;}\n  .readout .r-label{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}\n  .readout .r-value{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);line-height:1;}\n  .readout .r-unit{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px;}\n  .readout.green .r-value{color:var(--green);}\n  .readout.red .r-value{color:var(--red);}\n  .readout.gold .r-value{color:var(--gold);}\n  footer{margin-top:12px;font-family:'Tangerine',cursive;font-weight:400;font-size:22px;color:#8a7050;letter-spacing:2px;text-align:center;}\n",
+  v3: "\n  \n  :root {\n    --bg:#fff8f0;--surface:#fff0e0;--panel:#fff4e8;--border:#222222;\n    --accent:#e8181a;--gold:#f5a800;--green:#00a050;--red:#e8181a;\n    --muted:#555555;--text:#111111;\n    --mono:'Courier New',monospace;--sans:Georgia,serif;\n  }\n  *{box-sizing:border-box;margin:0;padding:0;}\n  body{background:var(--bg);color:var(--text);font-family:var(--sans);\n    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 18px 20px;}\n  .app{width:100%;max-width:1100px;}\n  header{text-align:center;padding:10px 0 14px;border-bottom:4px solid #222;margin-bottom:14px;}\n  header .eyebrow{font-family:Georgia,serif;font-size:11px;letter-spacing:2px;color:#e8181a;text-transform:uppercase;margin-bottom:4px;font-weight:700;}\n  header h1{font-size:26px;font-weight:900;letter-spacing:1px;color:#111;font-family:Georgia,serif;}\n  header h1 span{color:var(--accent);}\n  .sim-panel{background:var(--surface);border:4px solid #222;border-radius:20px;overflow:hidden;margin-bottom:12px;box-shadow:6px 6px 0 #222;}\n  #sim{display:block;width:100%;}\n  .controls{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px;}\n  .card{background:var(--panel);border:3px solid #222;border-radius:16px;padding:12px 14px;box-shadow:4px 4px 0 #222;}\n  .card-title{font-family:Georgia,serif;font-size:9px;letter-spacing:2px;color:#555;text-transform:uppercase;margin-bottom:9px;font-weight:700;}\n  .metal-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}\n  .metal-btn{padding:6px 4px;border-radius:8px;border:2px solid #222;background:#fff;\n    color:#555;font-family:Georgia,serif;font-size:9px;cursor:pointer;text-align:center;transition:all 0.15s;line-height:1.4;}\n  .metal-btn .sym{font-size:14px;font-weight:900;display:block;color:#111;}\n  .metal-btn.active{border-color:#e8181a;background:#ffe0e0;color:#e8181a;box-shadow:3px 3px 0 #222;}\n  .metal-btn.active .sym{color:#e8181a;}\n  .metal-btn:hover:not(.active){background:rgba(255,255,255,0.04);color:var(--text);}\n  .slider-row{margin-bottom:11px;}\n  .slider-row:last-child{margin-bottom:0;}\n  .slider-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}\n  .slider-label .name{font-size:13px;font-weight:700;font-family:Georgia,serif;}\n  .slider-label .val{font-family:Georgia,serif;font-size:14px;color:#e8181a;font-weight:700;}\n  .slider-label .val.red{color:#1a44e8;font-size:14px;font-weight:700;}\n  input[type=range]{width:100%;appearance:none;height:6px;border-radius:3px;background:#222;outline:none;cursor:pointer;}\n  input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;\n    background:#e8181a;border:3px solid #222;box-shadow:2px 2px 0 #222;cursor:pointer;}\n  #vstopSlider::-webkit-slider-thumb{background:#1a44e8;border:3px solid #222;box-shadow:2px 2px 0 #222;}\n  .readouts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;}\n  .readout{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 10px 7px;}\n  .readout .r-label{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}\n  .readout .r-value{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);line-height:1;}\n  .readout .r-unit{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px;}\n  .readout.green .r-value{color:var(--green);}\n  .readout.red .r-value{color:var(--red);}\n  .readout.gold .r-value{color:var(--gold);}\n  footer{margin-top:12px;font-family:Georgia,serif;font-size:10px;color:#555;letter-spacing:1px;text-align:center;font-style:italic;}\n",
+  v4: "\n  \n  :root {\n    --bg:#f8f6ee;--surface:#f4f1e4;--panel:#f0edd8;--border:#c8c4a0;\n    --accent:#1a4a9a;--gold:#8a6010;--green:#1a6a2a;--red:#c03020;\n    --muted:#8888aa;--text:#1a1a2e;\n    --mono:'Caveat',cursive;--sans:'Caveat',cursive;\n  }\n  *{box-sizing:border-box;margin:0;padding:0;}\n  body{background:var(--bg);color:var(--text);font-family:'Caveat',cursive;\n    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 18px 20px;}\n  .app{width:100%;max-width:1100px;}\n  header{text-align:center;padding:10px 0 14px;border-bottom:2px solid #c8c4a0;margin-bottom:14px;}\n  header .eyebrow{font-family:'Caveat',cursive;font-size:13px;letter-spacing:1px;color:#8888aa;margin-bottom:2px;}\n  header h1{font-size:28px;font-weight:700;letter-spacing:0;color:#1a1a2e;font-family:'Caveat',cursive;}\n  header h1 span{color:var(--accent);}\n  .sim-panel{background:#f4f1e4;border:1.5px solid #c8c4a0;border-radius:3px;overflow:hidden;margin-bottom:12px;}\n  #sim{display:block;width:100%;}\n  .controls{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px;}\n  .card{background:#f0edd8;border:1.5px solid #c8c4a0;border-radius:3px;padding:12px 14px;}\n  .card-title{font-family:'Caveat',cursive;font-size:15px;font-weight:700;letter-spacing:1px;color:#8888aa;text-transform:lowercase;margin-bottom:6px;border-bottom:1px solid #ddd8b8;padding-bottom:3px;}\n  .metal-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}\n  .metal-btn{padding:6px 4px;border-radius:2px;border:1.5px solid #c8c4a0;background:transparent;\n    color:#8888aa;font-family:'Caveat',cursive;font-size:13px;cursor:pointer;text-align:center;transition:all 0.15s;line-height:1.4;}\n  .metal-btn .sym{font-size:18px;font-weight:700;display:block;color:#1a1a2e;font-family:'Caveat',cursive;}\n  .metal-btn.active{border-color:#1a4a9a;background:rgba(26,74,154,0.07);color:#1a4a9a;}\n  .metal-btn.active .sym{color:#1a4a9a;}\n  .metal-btn:hover:not(.active){background:rgba(0,0,0,0.03);color:#1a1a2e;}\n  .slider-row{margin-bottom:11px;}\n  .slider-row:last-child{margin-bottom:0;}\n  .slider-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}\n  .slider-label .name{font-size:17px;font-weight:700;font-family:'Caveat',cursive;}\n  .slider-label .val{font-family:'Caveat',cursive;font-size:17px;color:#1a4a9a;font-weight:700;}\n  .slider-label .val.red{color:#c03020;font-size:17px;font-weight:700;}\n  input[type=range]{width:100%;appearance:none;height:3px;border-radius:0;background:#c8c4a0;outline:none;cursor:pointer;}\n  input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;\n    background:#1a4a9a;border:2px solid #f4f1e4;box-shadow:none;cursor:pointer;}\n  #vstopSlider::-webkit-slider-thumb{background:#c03020;box-shadow:none;}\n  .readouts{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;}\n  .readout{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 10px 7px;}\n  .readout .r-label{font-family:var(--mono);font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;}\n  .readout .r-value{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);line-height:1;}\n  .readout .r-unit{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:2px;}\n  .readout.green .r-value{color:var(--green);}\n  .readout.red .r-value{color:var(--red);}\n  .readout.gold .r-value{color:var(--gold);}\n  footer{margin-top:12px;font-family:'Caveat',cursive;font-size:13px;color:#8888aa;letter-spacing:1px;text-align:center;}\n",
+};
+
+const THEME_FONT = {
+  v1: "",
+  v2: "https://fonts.googleapis.com/css2?family=Tangerine:wght@700&display=swap",
+  v3: "",
+  v4: "https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap",
+};
+
+const THEME_DRAW = {
+  v1: function(g){
+  const{W,H,tX1,tX2,tY1,tY2,tW,tH,cX,cY1,cY2,cCY,aX,aY1,aY2,aCY,wireY,ammX,battX,lX,lY}=g;
+  const metal=METALS[metalIdx];
+  const pE=(h*freq)/eV;
+  const pcol=photonColor(freq);
+  const lam=Math.round((c/freq)*1e9);
+  const region=lam<380?'UV':lam<740?'Vis':'IR';
+  // BG
+  ctx.fillStyle='#050810'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(26,42,74,0.3)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // ── Tube glass — light grey fill ──
+  rr(ctx,tX1,tY1,tW,tH,24);
+  ctx.fillStyle='rgba(210,218,226,0.13)'; ctx.fill();
+  // Subtle inner glow when emitting
+  if(emitting){
+    rr(ctx,tX1,tY1,tW,tH,24);
+    const tg=ctx.createRadialGradient(tX1+tW*0.38,tY1+tH*0.5,20,tX1+tW*0.38,tY1+tH*0.5,tW*0.55);
+    tg.addColorStop(0,'rgba(245,158,11,0.07)');
+    tg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=tg; ctx.fill();
+  }
+  // Glass border — light grey
+  ctx.shadowColor='rgba(200,210,220,0.3)'; ctx.shadowBlur=10;
+  ctx.strokeStyle='rgba(190,205,218,0.55)'; ctx.lineWidth=2.5;
+  rr(ctx,tX1,tY1,tW,tH,24); ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // Tube label
+  ctx.font='10px "Space Mono"'; ctx.fillStyle='rgba(100,116,139,0.5)';
+  ctx.textAlign='center';
+  ctx.fillText('VACUUM PHOTOCELL',tX1+tW/2,tY2-10);
+  ctx.textAlign='left';
+
+  // ── Cathode — brushed broken streaks + soft highlight ──
+  {
+    const cx0=cX-12, cw=18, ch=cY2-cY1;
+    const r=4;
+
+    // 1. Base fill
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.fillStyle = metal.base;
+    ctx.shadowBlur = 0;
+    ctx.fill();
+
+    // 2. Broken brushed streaks — diagonal across full height, gaps via dash pattern
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    ctx.lineCap = 'round';
+
+    // Light streaks
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 5]);
+    for(let d = -ch; d < cw + ch; d += 6){
+      ctx.lineDashOffset = d * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    // Dark streaks — slightly different spacing and offset so they don't align
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 8]);
+    for(let d = -ch; d < cw + ch; d += 9){
+      ctx.lineDashOffset = d * 0.5 + 3;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3. Soft highlight — radial gradient from upper-left
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    const hg = ctx.createRadialGradient(
+      cx0 + cw*0.75, cY1 + ch*0.15, 0,
+      cx0 + cw*0.75, cY1 + ch*0.15, cw*1.1
+    );
+    hg.addColorStop(0,   metal.hilite + 'ff');
+    hg.addColorStop(0.3, metal.hilite + '88');
+    hg.addColorStop(0.7, metal.hilite + '22');
+    hg.addColorStop(1,   metal.hilite + '00');
+    ctx.fillStyle = hg;
+    ctx.fillRect(cx0, cY1, cw, ch);
+    ctx.restore();
+
+    // 4. Bold cartoon outline
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.strokeStyle = metal.outline;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+
+  // ── Anode — same brushed broken-streak style ──
+  {
+    const ax0=aX-5, aw=10, ah=aY2-aY1, r=3;
+    const aBase='#7a8a96', aHilite='#dce8f0', aOutline='#2a3840';
+
+    // 1. Base fill
+    rr(ctx, ax0, aY1, aw, ah, r);
+    ctx.fillStyle = aBase; ctx.shadowBlur = 0; ctx.fill();
+
+    // 2. Broken brushed streaks
+    ctx.save();
+    rr(ctx, ax0, aY1, aw, ah, r); ctx.clip();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 5]);
+    for(let d = -ah; d < aw + ah; d += 6){
+      ctx.lineDashOffset = d * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(ax0 + d,      aY1);
+      ctx.lineTo(ax0 + d + ah, aY1 + ah);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 8]);
+    for(let d = -ah; d < aw + ah; d += 9){
+      ctx.lineDashOffset = d * 0.5 + 3;
+      ctx.beginPath();
+      ctx.moveTo(ax0 + d,      aY1);
+      ctx.lineTo(ax0 + d + ah, aY1 + ah);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3. Outline
+    rr(ctx, ax0, aY1, aw, ah, r);
+    ctx.strokeStyle = aOutline; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+
+  // ── Circuit wires — glow green when current flows ──
+  const wireGlow = netCurrent > 0.01;
+  const wireCol = wireGlow ? 'rgba(247,126,157,'+(0.5 + netCurrent*0.5)+')' : '#334155';
+  ctx.strokeStyle=wireCol; ctx.lineWidth=2.5;
+  ctx.shadowColor=wireGlow?'#f77e9d':'transparent'; ctx.shadowBlur=wireGlow?(6+netCurrent*10):0;
+  ctx.beginPath(); ctx.moveTo(cX,cY2); ctx.lineTo(cX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cX,wireY); ctx.lineTo(ammX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ammX+22,wireY); ctx.lineTo(battX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(battX+22,wireY); ctx.lineTo(aX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(aX,wireY); ctx.lineTo(aX,aY2); ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // ── Ammeter ──
+  {
+    const r=22;
+    ctx.beginPath(); ctx.arc(ammX,wireY,r,0,Math.PI*2);
+    ctx.fillStyle='#0d1428';
+    ctx.strokeStyle=netCurrent>0.01?'#f77e9d':'#334155'; ctx.lineWidth=2;
+    ctx.shadowColor=netCurrent>0.01?'#f77e9d':'transparent'; ctx.shadowBlur=netCurrent>0.01?14:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    // A label
+    ctx.font='bold 12px "Space Mono"';
+    ctx.fillStyle=netCurrent>0.01?'#f77e9d':'#475569';
+    ctx.textAlign='center'; ctx.fillText('A',ammX,wireY+4); ctx.textAlign='left';
+    // Needle: straight up (−π/2) at zero, sweeps clockwise to right (+π/2) at full current
+    const ang = -Math.PI/2 + netCurrent * Math.PI * 0.85;
+    ctx.strokeStyle=netCurrent>0.01?'#f77e9d':'#94a3b8'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(ammX,wireY);
+    ctx.lineTo(ammX+Math.cos(ang)*(r-6),wireY+Math.sin(ang)*(r-6)); ctx.stroke();
+    // Scale marks
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const sa=-Math.PI/2+i*(Math.PI*0.85/4);
+      ctx.beginPath();
+      ctx.moveTo(ammX+Math.cos(sa)*(r-3),wireY+Math.sin(sa)*(r-3));
+      ctx.lineTo(ammX+Math.cos(sa)*(r-8),wireY+Math.sin(sa)*(r-8));
+      ctx.stroke();
+    }
+    // Current label
+    ctx.font='9px "Space Mono"'; ctx.fillStyle='#64748b';
+    ctx.textAlign='center'; ctx.fillText('μA',ammX,wireY+r+12); ctx.textAlign='left';
+  }
+
+  // ── Battery/voltage supply ──
+  {
+    const bw=24,bh=34;
+    rr(ctx,battX-bw,wireY-bh/2,bw*2,bh,5);
+    ctx.fillStyle='#0d1428';
+    ctx.strokeStyle=vStop>0?'#f77e9d':'#334155'; ctx.lineWidth=2;
+    ctx.shadowColor=vStop>0?'#f77e9d33':'transparent'; ctx.shadowBlur=vStop>0?12:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle=vStop>0?'#f77e9d':'#64748b';
+    ctx.textAlign='center';
+    ctx.font='bold 13px "Space Mono"'; ctx.fillText(vStop>0?vStop.toFixed(2)+' V':'Vs = 0',battX,wireY+4);
+
+    ctx.textAlign='left';
+    // + - terminals: − on right (anode side) to repel electrons, + on left (cathode side)
+    ctx.font='bold 15px "Space Mono"';
+    ctx.fillStyle='#94a3b8'; ctx.textAlign='center';
+    ctx.fillText('+',battX-bw-8,wireY-10);
+    ctx.fillStyle='#94a3b8';
+    ctx.fillText('−',battX+bw+8,wireY-10);
+    ctx.textAlign='left';
+  }
+
+  // ── Electrons crossing gap ──
+  electrons.forEach(e=>{
+    const er=5;
+    // sphere gradient
+    const g=ctx.createRadialGradient(e.x-2,e.y-2,0.5,e.x,e.y,er);
+    g.addColorStop(0,'#a8d4ff');
+    g.addColorStop(0.5,'#3b82f6');
+    g.addColorStop(1,'#1e3a6e');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.fill();
+    // specular dot
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(e.x-2,e.y-2,1.5,0,Math.PI*2); ctx.fill();
+  });
+
+  // ── Photons — envelope wave packets ──
+  {
+    const PULSE_LEN=28, waveLen=14, amp=5, steps=60;
+    photons.forEach(p=>{
+      ctx.save();
+      ctx.strokeStyle=p.col; ctx.lineWidth=2;
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.shadowColor=p.col; ctx.shadowBlur=10;
+      const ux=p.ux, uy=p.uy;
+      const nx=-uy, ny=ux;
+      ctx.beginPath();
+      let started=false;
+      for(let i=0;i<=steps;i++){
+        const t=i/steps;                              // 0=tail 1=lead
+        const d=p.dist - PULSE_LEN*(1-t);            // dist along ray
+        if(d<0) continue;                             // not yet emerged
+        const envelope=Math.pow(Math.sin(Math.PI*t),1.5);
+        const wave=Math.sin((d/waveLen)*Math.PI*2)*amp*envelope;
+        const px=p.ox+d*ux+wave*nx;
+        const py=p.oy+d*uy+wave*ny;
+        if(!started){ctx.moveTo(px,py);started=true;}
+        else ctx.lineTo(px,py);
+      }
+      if(started) ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.restore();
+    });
+  }
+
+
+  // ── Light source — tube body (drawn before photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    rr(ctx,-27,-7,54,14,7);
+    ctx.fillStyle = '#161a26'; ctx.fill();
+    // end pins
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(-31,-3,6,6); ctx.fillRect(25,-3,6,6);
+    // outer outline
+    rr(ctx,-27,-7,54,14,7);
+    ctx.strokeStyle = '#252a3a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── Light source — glow and core (drawn after photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    // soft glow
+    const glow = ctx.createRadialGradient(0,0,0,0,0,26);
+    glow.addColorStop(0, pcol+'55'); glow.addColorStop(1, pcol+'00');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0,0,38,0,Math.PI*2); ctx.fill();
+    // coloured halo around core
+    ctx.strokeStyle = pcol+'cc'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // bright white core line
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // glass sheen
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    rr(ctx,-24,-6,48,5,4); ctx.fill();
+    ctx.restore();
+  }
+
+  // ── Sparks ──
+  sparks.forEach(s=>{
+    ctx.beginPath(); ctx.arc(s.x,s.y,1.5,0,Math.PI*2);
+    const a=Math.round(s.life*255).toString(16).padStart(2,'0');
+    ctx.fillStyle=s.col+a; ctx.fill();
+  });
+
+  // ── Status overlays ──
+
+
+},
+  v2: function(g){
+  const{W,H,tX1,tX2,tY1,tY2,tW,tH,cX,cY1,cY2,cCY,aX,aY1,aY2,aCY,wireY,ammX,battX,lX,lY}=g;
+  const metal=METALS[metalIdx];
+  const pE=(h*freq)/eV;
+  const pcol=photonColor(freq);
+  const lam=Math.round((c/freq)*1e9);
+  const region=lam<380?'UV':lam<740?'Vis':'IR';
+  // BG — parchment
+  const pgrd=ctx.createRadialGradient(W*0.4,H*0.35,0,W*0.5,H*0.5,W*0.75);
+  pgrd.addColorStop(0,'#f8edd0'); pgrd.addColorStop(1,'#e8d4a0');
+  ctx.fillStyle=pgrd; ctx.fillRect(0,0,W,H);
+  // aged spots / grain — very subtle
+  ctx.fillStyle='rgba(160,120,60,0.03)';
+  for(let i=0;i<80;i++){
+    const gx=(Math.sin(i*137.5)*0.5+0.5)*W;
+    const gy=(Math.cos(i*97.3)*0.5+0.5)*H;
+    ctx.beginPath(); ctx.arc(gx,gy,1+Math.sin(i)*1,0,Math.PI*2); ctx.fill();
+  }
+  // faint construction grid lines (pencil-like)
+  ctx.strokeStyle='rgba(160,120,60,0.07)'; ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // ── Tube — ink sketch style ──
+  // light wash fill
+  rr(ctx,tX1,tY1,tW,tH,24);
+  ctx.fillStyle='rgba(200,175,120,0.15)'; ctx.fill();
+  // cross-hatch shading on tube walls (top and sides)
+  ctx.save(); rr(ctx,tX1,tY1,tW,tH,24); ctx.clip();
+  ctx.strokeStyle='rgba(100,70,30,0.06)'; ctx.lineWidth=0.8;
+  for(let d=-tH;d<tW+tH;d+=7){
+    ctx.beginPath(); ctx.moveTo(tX1+d,tY1); ctx.lineTo(tX1+d+tH,tY1+tH); ctx.stroke();
+  }
+  ctx.restore();
+  // ink border — slightly wobbly via two strokes
+  ctx.strokeStyle='rgba(80,50,20,0.7)'; ctx.lineWidth=1.5;
+  rr(ctx,tX1,tY1,tW,tH,24); ctx.stroke();
+  ctx.strokeStyle='rgba(80,50,20,0.25)'; ctx.lineWidth=3.5;
+  rr(ctx,tX1,tY1,tW,tH,24); ctx.stroke();
+  // Tube label — italic serif
+  ctx.font='italic 10px Georgia'; ctx.fillStyle='rgba(100,70,30,0.4)';
+  ctx.textAlign='center';
+  ctx.fillText('Vacuum Photocell',tX1+tW/2,tY2-10);
+  ctx.textAlign='left';
+
+  // ── Cathode — brushed broken streaks + soft highlight ──
+  {
+    const cx0=cX-12, cw=18, ch=cY2-cY1;
+    const r=4;
+
+    // 1. Base fill
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.fillStyle = metal.base;
+    ctx.shadowBlur = 0;
+    ctx.fill();
+
+    // 2. Broken brushed streaks — diagonal across full height, gaps via dash pattern
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    ctx.lineCap = 'round';
+
+    // Light streaks
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 5]);
+    for(let d = -ch; d < cw + ch; d += 6){
+      ctx.lineDashOffset = d * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    // Dark streaks — slightly different spacing and offset so they don't align
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 8]);
+    for(let d = -ch; d < cw + ch; d += 9){
+      ctx.lineDashOffset = d * 0.5 + 3;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3. Soft highlight — radial gradient from upper-left
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    const hg = ctx.createRadialGradient(
+      cx0 + cw*0.75, cY1 + ch*0.15, 0,
+      cx0 + cw*0.75, cY1 + ch*0.15, cw*1.1
+    );
+    hg.addColorStop(0,   metal.hilite + 'ff');
+    hg.addColorStop(0.3, metal.hilite + '88');
+    hg.addColorStop(0.7, metal.hilite + '22');
+    hg.addColorStop(1,   metal.hilite + '00');
+    ctx.fillStyle = hg;
+    ctx.fillRect(cx0, cY1, cw, ch);
+    ctx.restore();
+
+    // 4. Bold cartoon outline
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.strokeStyle = metal.outline;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+
+  // ── Anode — ink sketch ──
+  {
+    const ax0=aX-5, aw=10, ah=aY2-aY1, r=3;
+    rr(ctx, ax0, aY1, aw, ah, r);
+    ctx.fillStyle='rgba(180,160,110,0.25)'; ctx.fill();
+    // cross-hatch
+    ctx.save(); rr(ctx,ax0,aY1,aw,ah,r); ctx.clip();
+    ctx.strokeStyle='rgba(60,30,10,0.15)'; ctx.lineWidth=0.8;
+    for(let d=-ah;d<aw+ah;d+=5){
+      ctx.beginPath(); ctx.moveTo(ax0+d,aY1); ctx.lineTo(ax0+d+ah,aY1+ah); ctx.stroke();
+    }
+    ctx.restore();
+    rr(ctx,ax0,aY1,aw,ah,r);
+    ctx.strokeStyle='rgba(40,20,5,0.5)'; ctx.lineWidth=3; ctx.stroke();
+    ctx.strokeStyle='rgba(40,20,5,0.9)'; ctx.lineWidth=1.2; ctx.stroke();
+  }
+
+
+  // ── Circuit wires — glow green when current flows ──
+  const wireGlow = netCurrent > 0.01;
+  const wireCol = wireGlow ? 'rgba(120,70,20,'+(0.5 + netCurrent*0.5)+')' : '#334155';
+  ctx.strokeStyle=wireCol; ctx.lineWidth=2.5;
+  ctx.shadowColor=wireGlow?'rgba(120,70,20,0.6)':'transparent'; ctx.shadowBlur=wireGlow?(6+netCurrent*10):0;
+  ctx.beginPath(); ctx.moveTo(cX,cY2); ctx.lineTo(cX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cX,wireY); ctx.lineTo(ammX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ammX+22,wireY); ctx.lineTo(battX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(battX+22,wireY); ctx.lineTo(aX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(aX,wireY); ctx.lineTo(aX,aY2); ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // ── Ammeter ──
+  {
+    const r=22;
+    ctx.beginPath(); ctx.arc(ammX,wireY,r,0,Math.PI*2);
+    ctx.fillStyle='#e8d8a8';
+    ctx.strokeStyle=netCurrent>0.01?'#6a3810':'#8a7050'; ctx.lineWidth=2;
+    ctx.shadowColor=netCurrent>0.01?'rgba(120,70,20,0.4)':'transparent'; ctx.shadowBlur=netCurrent>0.01?14:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    // A label
+    ctx.font='bold 12px "Space Mono"';
+    ctx.fillStyle=netCurrent>0.01?'#6a3810':'#8a7050';
+    ctx.textAlign='center'; ctx.fillText('A',ammX,wireY+4); ctx.textAlign='left';
+    // Needle: straight up (−π/2) at zero, sweeps clockwise to right (+π/2) at full current
+    const ang = -Math.PI/2 + netCurrent * Math.PI * 0.85;
+    ctx.strokeStyle=netCurrent>0.01?'#6a3810':'#8a7050'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(ammX,wireY);
+    ctx.lineTo(ammX+Math.cos(ang)*(r-6),wireY+Math.sin(ang)*(r-6)); ctx.stroke();
+    // Scale marks
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const sa=-Math.PI/2+i*(Math.PI*0.85/4);
+      ctx.beginPath();
+      ctx.moveTo(ammX+Math.cos(sa)*(r-3),wireY+Math.sin(sa)*(r-3));
+      ctx.lineTo(ammX+Math.cos(sa)*(r-8),wireY+Math.sin(sa)*(r-8));
+      ctx.stroke();
+    }
+    // Current label
+    ctx.font='italic 9px Georgia'; ctx.fillStyle='#8a7050';
+    ctx.textAlign='center'; ctx.fillText('μA',ammX,wireY+r+12); ctx.textAlign='left';
+  }
+
+  // ── Battery/voltage supply ──
+  {
+    const bw=24,bh=34;
+    rr(ctx,battX-bw,wireY-bh/2,bw*2,bh,5);
+    ctx.fillStyle='#e8d8a8';
+    ctx.strokeStyle=vStop>0?'#8a3820':'#8a7050'; ctx.lineWidth=2;
+    ctx.shadowColor=vStop>0?'rgba(138,56,32,0.2)':'transparent'; ctx.shadowBlur=vStop>0?12:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle=vStop>0?'#8a3820':'#8a7050';
+    ctx.textAlign='center';
+    ctx.font='bold 13px "Space Mono"'; ctx.fillText(vStop>0?vStop.toFixed(2)+' V':'Vs = 0',battX,wireY+4);
+
+    ctx.textAlign='left';
+    // + - terminals: − on right (anode side) to repel electrons, + on left (cathode side)
+    ctx.font='bold 15px "Space Mono"';
+    ctx.fillStyle='#6a5030'; ctx.textAlign='center';
+    ctx.fillText('+',battX-bw-8,wireY-10);
+    ctx.fillStyle='#6a5030';
+    ctx.fillText('−',battX+bw+8,wireY-10);
+    ctx.textAlign='left';
+  }
+
+  // ── Electrons crossing gap ──
+  electrons.forEach(e=>{
+    const er=5;
+    // ink circle
+    ctx.fillStyle='rgba(200,175,120,0.6)';
+    ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(40,20,5,0.85)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.stroke();
+    // minus sign in ink
+    ctx.strokeStyle='rgba(40,20,5,0.7)'; ctx.lineWidth=1.2; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(e.x-3,e.y); ctx.lineTo(e.x+3,e.y); ctx.stroke();
+  });
+
+  // ── Photons — envelope wave packets ──
+  {
+    const PULSE_LEN=28, waveLen=14, amp=5, steps=60;
+    photons.forEach(p=>{
+      ctx.save();
+      ctx.strokeStyle=p.col; ctx.lineWidth=2;
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.shadowColor=p.col; ctx.shadowBlur=10;
+      const ux=p.ux, uy=p.uy;
+      const nx=-uy, ny=ux;
+      ctx.beginPath();
+      let started=false;
+      for(let i=0;i<=steps;i++){
+        const t=i/steps;                              // 0=tail 1=lead
+        const d=p.dist - PULSE_LEN*(1-t);            // dist along ray
+        if(d<0) continue;                             // not yet emerged
+        const envelope=Math.pow(Math.sin(Math.PI*t),1.5);
+        const wave=Math.sin((d/waveLen)*Math.PI*2)*amp*envelope;
+        const px=p.ox+d*ux+wave*nx;
+        const py=p.oy+d*uy+wave*ny;
+        if(!started){ctx.moveTo(px,py);started=true;}
+        else ctx.lineTo(px,py);
+      }
+      if(started) ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.restore();
+    });
+  }
+
+
+  // ── Light source — tube body (drawn before photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    rr(ctx,-27,-7,54,14,7);
+    ctx.fillStyle = '#d8c890'; ctx.fill();
+    // end pins
+    ctx.fillStyle = '#8a7050';
+    ctx.fillRect(-31,-3,6,6); ctx.fillRect(25,-3,6,6);
+    // outer outline
+    rr(ctx,-27,-7,54,14,7);
+    ctx.strokeStyle = 'rgba(40,20,5,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── Light source — glow and core (drawn after photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    // soft glow
+    const glow = ctx.createRadialGradient(0,0,0,0,0,26);
+    glow.addColorStop(0,'rgba(160,100,30,0.25)'); glow.addColorStop(1,'rgba(160,100,30,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0,0,38,0,Math.PI*2); ctx.fill();
+    // coloured halo around core
+    ctx.strokeStyle = 'rgba(120,70,20,0.5)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // bright white core line
+    ctx.strokeStyle = 'rgba(200,160,80,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // glass sheen
+    ctx.fillStyle = 'rgba(255,240,180,0.2)';
+    rr(ctx,-24,-6,48,5,4); ctx.fill();
+    ctx.restore();
+  }
+
+  // ── Sparks — ink splatters ──
+  sparks.forEach(s=>{
+    ctx.beginPath(); ctx.arc(s.x,s.y,1.2,0,Math.PI*2);
+    const al=Math.round(s.life*180).toString(16).padStart(2,'0');
+    ctx.fillStyle='#5a3010'+al; ctx.fill();
+  });
+
+  // ── Status overlays ──
+
+
+},
+  v3: function(g){
+  const{W,H,tX1,tX2,tY1,tY2,tW,tH,cX,cY1,cY2,cCY,aX,aY1,aY2,aCY,wireY,ammX,battX,lX,lY}=g;
+  const metal=METALS[metalIdx];
+  const pE=(h*freq)/eV;
+  const pcol=photonColor(freq);
+  const lam=Math.round((c/freq)*1e9);
+  const region=lam<380?'UV':lam<740?'Vis':'IR';
+  // BG — Seuss sky
+  const skyGrd=ctx.createLinearGradient(0,0,0,H);
+  skyGrd.addColorStop(0,'#e8f4ff'); skyGrd.addColorStop(1,'#fff8f0');
+  ctx.fillStyle=skyGrd; ctx.fillRect(0,0,W,H);
+  // Seuss polka dots — faint background pattern
+  ctx.fillStyle='rgba(232,24,26,0.04)';
+  for(let i=0;i<12;i++) for(let j=0;j<8;j++){
+    ctx.beginPath(); ctx.arc(i*W/11,j*H/7,8,0,Math.PI*2); ctx.fill();
+  }
+
+  // ── Tube — Seuss wobbly glass jar ──
+  // White fill
+  rr(ctx,tX1,tY1,tW,tH,32);
+  ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.fill();
+  // Red/white stripe band at top (Cat in the Hat)
+  ctx.save(); rr(ctx,tX1,tY1,tW,tH,32); ctx.clip();
+  for(let sx=tX1;sx<tX2;sx+=28){
+    ctx.fillStyle='rgba(232,24,26,0.12)';
+    ctx.fillRect(sx,tY1,14,tH);
+  }
+  ctx.restore();
+  // Emitting glow
+  if(emitting){
+    rr(ctx,tX1,tY1,tW,tH,32);
+    const tg=ctx.createRadialGradient(tX1+tW*0.38,tY1+tH*0.5,20,tX1+tW*0.38,tY1+tH*0.5,tW*0.55);
+    tg.addColorStop(0,'rgba(255,200,0,0.15)'); tg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=tg; ctx.fill();
+  }
+  // Bold black outline — thick Seuss style
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#111'; ctx.lineWidth=4;
+  rr(ctx,tX1,tY1,tW,tH,32); ctx.stroke();
+  // Label — fun font
+  ctx.font='bold 11px Georgia'; ctx.fillStyle='#e8181a';
+  ctx.textAlign='center';
+  ctx.fillText('The Photocell-inator!',tX1+tW/2,tY2-10);
+  ctx.textAlign='left';
+
+  // ── Cathode — brushed broken streaks + soft highlight ──
+  {
+    const cx0=cX-12, cw=18, ch=cY2-cY1;
+    const r=4;
+
+    // 1. Base fill
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.fillStyle = metal.base;
+    ctx.shadowBlur = 0;
+    ctx.fill();
+
+    // 2. Broken brushed streaks — diagonal across full height, gaps via dash pattern
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    ctx.lineCap = 'round';
+
+    // Light streaks
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 5]);
+    for(let d = -ch; d < cw + ch; d += 6){
+      ctx.lineDashOffset = d * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    // Dark streaks — slightly different spacing and offset so they don't align
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 8]);
+    for(let d = -ch; d < cw + ch; d += 9){
+      ctx.lineDashOffset = d * 0.5 + 3;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3. Soft highlight — radial gradient from upper-left
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    const hg = ctx.createRadialGradient(
+      cx0 + cw*0.75, cY1 + ch*0.15, 0,
+      cx0 + cw*0.75, cY1 + ch*0.15, cw*1.1
+    );
+    hg.addColorStop(0,   metal.hilite + 'ff');
+    hg.addColorStop(0.3, metal.hilite + '88');
+    hg.addColorStop(0.7, metal.hilite + '22');
+    hg.addColorStop(1,   metal.hilite + '00');
+    ctx.fillStyle = hg;
+    ctx.fillRect(cx0, cY1, cw, ch);
+    ctx.restore();
+
+    // 4. Bold cartoon outline
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.strokeStyle = metal.outline;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+
+  // ── Anode — Seuss striped rod ──
+  {
+    const ax0=aX-6, aw=12, ah=aY2-aY1, r=6;
+    rr(ctx,ax0,aY1,aw,ah,r);
+    ctx.fillStyle='#f5f5f5'; ctx.fill();
+    // diagonal stripes
+    ctx.save(); rr(ctx,ax0,aY1,aw,ah,r); ctx.clip();
+    ctx.strokeStyle='rgba(0,160,80,0.35)'; ctx.lineWidth=4;
+    for(let d=-ah;d<aw+ah;d+=10){
+      ctx.beginPath(); ctx.moveTo(ax0+d,aY1); ctx.lineTo(ax0+d+ah,aY1+ah); ctx.stroke();
+    }
+    ctx.restore();
+    rr(ctx,ax0,aY1,aw,ah,r);
+    ctx.strokeStyle='#111'; ctx.lineWidth=3; ctx.stroke();
+  }
+
+
+  // ── Circuit wires — glow green when current flows ──
+  const wireGlow = netCurrent > 0.01;
+  const wireCol = wireGlow ? 'rgba(232,24,26,'+(0.5 + netCurrent*0.5)+')' : '#334155';
+  ctx.strokeStyle=wireCol; ctx.lineWidth=2.5;
+  ctx.shadowColor=wireGlow?'rgba(232,24,26,0.5)':'transparent'; ctx.shadowBlur=wireGlow?(8+netCurrent*12):0;
+  ctx.beginPath(); ctx.moveTo(cX,cY2); ctx.lineTo(cX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cX,wireY); ctx.lineTo(ammX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ammX+22,wireY); ctx.lineTo(battX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(battX+22,wireY); ctx.lineTo(aX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(aX,wireY); ctx.lineTo(aX,aY2); ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // ── Ammeter ──
+  {
+    const r=22;
+    ctx.beginPath(); ctx.arc(ammX,wireY,r,0,Math.PI*2);
+    ctx.fillStyle='#fffbe8';
+    ctx.strokeStyle=netCurrent>0.01?'#e8181a':'#aaaaaa'; ctx.lineWidth=2;
+    ctx.shadowColor=netCurrent>0.01?'rgba(232,24,26,0.4)':'transparent'; ctx.shadowBlur=netCurrent>0.01?14:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    // A label
+    ctx.font='bold 12px "Space Mono"';
+    ctx.fillStyle=netCurrent>0.01?'#e8181a':'#aaaaaa';
+    ctx.textAlign='center'; ctx.fillText('A',ammX,wireY+4); ctx.textAlign='left';
+    // Needle: straight up (−π/2) at zero, sweeps clockwise to right (+π/2) at full current
+    const ang = -Math.PI/2 + netCurrent * Math.PI * 0.85;
+    ctx.strokeStyle=netCurrent>0.01?'#e8181a':'#aaaaaa'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(ammX,wireY);
+    ctx.lineTo(ammX+Math.cos(ang)*(r-6),wireY+Math.sin(ang)*(r-6)); ctx.stroke();
+    // Scale marks
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const sa=-Math.PI/2+i*(Math.PI*0.85/4);
+      ctx.beginPath();
+      ctx.moveTo(ammX+Math.cos(sa)*(r-3),wireY+Math.sin(sa)*(r-3));
+      ctx.lineTo(ammX+Math.cos(sa)*(r-8),wireY+Math.sin(sa)*(r-8));
+      ctx.stroke();
+    }
+    // Current label
+    ctx.font='9px "Space Mono"'; ctx.fillStyle='#64748b';
+    ctx.textAlign='center'; ctx.fillText('μA',ammX,wireY+r+12); ctx.textAlign='left';
+  }
+
+  // ── Battery/voltage supply ──
+  {
+    const bw=24,bh=34;
+    rr(ctx,battX-bw,wireY-bh/2,bw*2,bh,5);
+    ctx.fillStyle='#fffbe8';
+    ctx.strokeStyle=vStop>0?'#1a44e8':'#aaaaaa'; ctx.lineWidth=2;
+    ctx.shadowColor=vStop>0?'rgba(26,68,232,0.2)':'transparent'; ctx.shadowBlur=vStop>0?12:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle=vStop>0?'#1a44e8':'#777777';
+    ctx.textAlign='center';
+    ctx.font='bold 13px "Space Mono"'; ctx.fillText(vStop>0?vStop.toFixed(2)+' V':'Vs = 0',battX,wireY+4);
+
+    ctx.textAlign='left';
+    // + - terminals: − on right (anode side) to repel electrons, + on left (cathode side)
+    ctx.font='bold 15px "Space Mono"';
+    ctx.fillStyle='#333'; ctx.textAlign='center';
+    ctx.fillText('+',battX-bw-8,wireY-10);
+    ctx.fillStyle='#333';
+    ctx.fillText('−',battX+bw+8,wireY-10);
+    ctx.textAlign='left';
+  }
+
+  // ── Electrons crossing gap ──
+  electrons.forEach(e=>{
+    const er=7;
+    // Seuss: bold yellow circle with thick black outline
+    ctx.fillStyle='#f5d800';
+    ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(e.x-2,e.y-2,2.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#111'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.stroke();
+  });
+
+  // ── Photons — envelope wave packets ──
+  {
+    const PULSE_LEN=28, waveLen=14, amp=5, steps=60;
+    photons.forEach(p=>{
+      ctx.save();
+      ctx.strokeStyle=p.col; ctx.lineWidth=2;
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.shadowColor=p.col; ctx.shadowBlur=10;
+      const ux=p.ux, uy=p.uy;
+      const nx=-uy, ny=ux;
+      ctx.beginPath();
+      let started=false;
+      for(let i=0;i<=steps;i++){
+        const t=i/steps;                              // 0=tail 1=lead
+        const d=p.dist - PULSE_LEN*(1-t);            // dist along ray
+        if(d<0) continue;                             // not yet emerged
+        const envelope=Math.pow(Math.sin(Math.PI*t),1.5);
+        const wave=Math.sin((d/waveLen)*Math.PI*2)*amp*envelope;
+        const px=p.ox+d*ux+wave*nx;
+        const py=p.oy+d*uy+wave*ny;
+        if(!started){ctx.moveTo(px,py);started=true;}
+        else ctx.lineTo(px,py);
+      }
+      if(started) ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.restore();
+    });
+  }
+
+
+  // ── Light source — tube body (drawn before photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    rr(ctx,-27,-7,54,14,7);
+    ctx.fillStyle = '#fff8f0'; ctx.fill();
+    // end pins
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(-31,-3,6,6); ctx.fillRect(25,-3,6,6);
+    // outer outline
+    rr(ctx,-27,-7,54,14,7);
+    ctx.strokeStyle = '#252a3a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── Light source — glow and core (drawn after photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    // soft glow
+    const glow = ctx.createRadialGradient(0,0,0,0,0,26);
+    glow.addColorStop(0, pcol+'66'); glow.addColorStop(1, pcol+'00');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0,0,38,0,Math.PI*2); ctx.fill();
+    // coloured halo around core
+    ctx.strokeStyle = pcol+'ee'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // bright white core line
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // glass sheen
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    rr(ctx,-24,-6,48,5,4); ctx.fill();
+    ctx.restore();
+  }
+
+  // ── Sparks — Seuss colourful pops ──
+  sparks.forEach(s=>{
+    ctx.beginPath(); ctx.arc(s.x,s.y,2.5,0,Math.PI*2);
+    const al=Math.round(s.life*255).toString(16).padStart(2,'0');
+    ctx.fillStyle='#f5d800'+al; ctx.fill();
+    ctx.strokeStyle='#111'+al; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(s.x,s.y,2.5,0,Math.PI*2); ctx.stroke();
+  });
+
+  // ── Status overlays ──
+
+
+},
+  v4: function(g){
+  const{W,H,tX1,tX2,tY1,tY2,tW,tH,cX,cY1,cY2,cCY,aX,aY1,aY2,aCY,wireY,ammX,battX,lX,lY}=g;
+  const metal=METALS[metalIdx];
+  const pE=(h*freq)/eV;
+  const pcol=photonColor(freq);
+  const lam=Math.round((c/freq)*1e9);
+  const region=lam<380?'UV':lam<740?'Vis':'IR';
+  // BG — lined notebook paper
+  ctx.fillStyle='#f4f1e4'; ctx.fillRect(0,0,W,H);
+  // ruled lines
+  ctx.strokeStyle='rgba(170,180,220,0.6)'; ctx.lineWidth=1;
+  const lineSpacing=24;
+  for(let ly=lineSpacing;ly<H;ly+=lineSpacing){
+    ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(W,ly); ctx.stroke();
+  }
+  // red margin line
+  ctx.strokeStyle='rgba(220,80,60,0.35)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(52,0); ctx.lineTo(52,H); ctx.stroke();
+  // faint paper texture — very subtle vertical grain
+  ctx.strokeStyle='rgba(180,170,140,0.08)'; ctx.lineWidth=1;
+  for(let lx=0;lx<W;lx+=3){
+    ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx,H); ctx.stroke();
+  }
+
+  // ── Tube — pencil sketch biro outline ──
+  rr(ctx,tX1,tY1,tW,tH,18);
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.fill();
+  if(emitting){
+    rr(ctx,tX1,tY1,tW,tH,18);
+    const tg=ctx.createRadialGradient(tX1+tW*0.38,tY1+tH*0.5,20,tX1+tW*0.38,tY1+tH*0.5,tW*0.55);
+    tg.addColorStop(0,'rgba(255,220,80,0.12)'); tg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=tg; ctx.fill();
+  }
+  // biro outline — slightly uneven double stroke
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(26,74,154,0.7)'; ctx.lineWidth=1.5;
+  rr(ctx,tX1,tY1,tW,tH,18); ctx.stroke();
+  ctx.strokeStyle='rgba(26,74,154,0.2)'; ctx.lineWidth=4;
+  rr(ctx,tX1,tY1,tW,tH,18); ctx.stroke();
+  // pencil shading on glass — sparse diagonal lines
+  ctx.save(); rr(ctx,tX1,tY1,tW,tH,18); ctx.clip();
+  ctx.strokeStyle='rgba(100,110,160,0.07)'; ctx.lineWidth=1;
+  for(let d=-tH;d<tW+tH;d+=8){
+    ctx.beginPath(); ctx.moveTo(tX1+d,tY1); ctx.lineTo(tX1+d+tH,tY1+tH); ctx.stroke();
+  }
+  ctx.restore();
+  // handwritten label
+  ctx.font="bold 15px 'Caveat',cursive"; ctx.fillStyle='rgba(26,74,154,0.45)';
+  ctx.textAlign='center';
+  ctx.fillText('vacuum photocell',tX1+tW/2,tY2-10);
+  ctx.textAlign='left';
+
+  // ── Cathode — brushed broken streaks + soft highlight ──
+  {
+    const cx0=cX-12, cw=18, ch=cY2-cY1;
+    const r=4;
+
+    // 1. Base fill
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.fillStyle = metal.base;
+    ctx.shadowBlur = 0;
+    ctx.fill();
+
+    // 2. Broken brushed streaks — diagonal across full height, gaps via dash pattern
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    ctx.lineCap = 'round';
+
+    // Light streaks
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 5]);
+    for(let d = -ch; d < cw + ch; d += 6){
+      ctx.lineDashOffset = d * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    // Dark streaks — slightly different spacing and offset so they don't align
+    ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 8]);
+    for(let d = -ch; d < cw + ch; d += 9){
+      ctx.lineDashOffset = d * 0.5 + 3;
+      ctx.beginPath();
+      ctx.moveTo(cx0 + d,     cY1);
+      ctx.lineTo(cx0 + d + ch, cY1 + ch);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3. Soft highlight — radial gradient from upper-left
+    ctx.save();
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.clip();
+    const hg = ctx.createRadialGradient(
+      cx0 + cw*0.75, cY1 + ch*0.15, 0,
+      cx0 + cw*0.75, cY1 + ch*0.15, cw*1.1
+    );
+    hg.addColorStop(0,   metal.hilite + 'ff');
+    hg.addColorStop(0.3, metal.hilite + '88');
+    hg.addColorStop(0.7, metal.hilite + '22');
+    hg.addColorStop(1,   metal.hilite + '00');
+    ctx.fillStyle = hg;
+    ctx.fillRect(cx0, cY1, cw, ch);
+    ctx.restore();
+
+    // 4. Bold cartoon outline
+    rr(ctx, cx0, cY1, cw, ch, r);
+    ctx.strokeStyle = metal.outline;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+
+  // ── Anode — pencil sketch ──
+  {
+    const ax0=aX-5, aw=10, ah=aY2-aY1, r=2;
+    rr(ctx,ax0,aY1,aw,ah,r);
+    ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.fill();
+    ctx.save(); rr(ctx,ax0,aY1,aw,ah,r); ctx.clip();
+    ctx.strokeStyle='rgba(60,60,80,0.15)'; ctx.lineWidth=0.8;
+    for(let ly=aY1+4;ly<aY2;ly+=5){
+      ctx.beginPath(); ctx.moveTo(ax0,ly); ctx.lineTo(ax0+aw,ly); ctx.stroke();
+    }
+    ctx.restore();
+    rr(ctx,ax0,aY1,aw,ah,r);
+    ctx.strokeStyle='rgba(26,74,154,0.8)'; ctx.lineWidth=1.5; ctx.stroke();
+  }
+
+
+  // ── Circuit wires — glow green when current flows ──
+  const wireGlow = netCurrent > 0.01;
+  const wireCol = wireGlow ? 'rgba(26,74,154,'+(0.5 + netCurrent*0.5)+')' : '#334155';
+  ctx.strokeStyle=wireCol; ctx.lineWidth=2.5;
+  ctx.shadowColor=wireGlow?'rgba(26,74,154,0.4)':'transparent'; ctx.shadowBlur=wireGlow?4:0;
+  ctx.beginPath(); ctx.moveTo(cX,cY2); ctx.lineTo(cX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cX,wireY); ctx.lineTo(ammX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ammX+22,wireY); ctx.lineTo(battX-22,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(battX+22,wireY); ctx.lineTo(aX,wireY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(aX,wireY); ctx.lineTo(aX,aY2); ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // ── Ammeter ──
+  {
+    const r=22;
+    ctx.beginPath(); ctx.arc(ammX,wireY,r,0,Math.PI*2);
+    ctx.fillStyle='#ffffff';
+    ctx.strokeStyle=netCurrent>0.01?'#1a4a9a':'#aaaacc'; ctx.lineWidth=2;
+    ctx.shadowColor=netCurrent>0.01?'rgba(26,74,154,0.3)':'transparent'; ctx.shadowBlur=netCurrent>0.01?14:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    // A label
+    ctx.font='bold 12px "Space Mono"';
+    ctx.fillStyle=netCurrent>0.01?'#1a4a9a':'#aaaacc';
+    ctx.textAlign='center'; ctx.fillText('A',ammX,wireY+4); ctx.textAlign='left';
+    // Needle: straight up (−π/2) at zero, sweeps clockwise to right (+π/2) at full current
+    const ang = -Math.PI/2 + netCurrent * Math.PI * 0.85;
+    ctx.strokeStyle=netCurrent>0.01?'#1a4a9a':'#aaaacc'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(ammX,wireY);
+    ctx.lineTo(ammX+Math.cos(ang)*(r-6),wireY+Math.sin(ang)*(r-6)); ctx.stroke();
+    // Scale marks
+    ctx.strokeStyle='#334155'; ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const sa=-Math.PI/2+i*(Math.PI*0.85/4);
+      ctx.beginPath();
+      ctx.moveTo(ammX+Math.cos(sa)*(r-3),wireY+Math.sin(sa)*(r-3));
+      ctx.lineTo(ammX+Math.cos(sa)*(r-8),wireY+Math.sin(sa)*(r-8));
+      ctx.stroke();
+    }
+    // Current label
+    ctx.font='9px "Space Mono"'; ctx.fillStyle='#64748b';
+    ctx.textAlign='center'; ctx.fillText('μA',ammX,wireY+r+12); ctx.textAlign='left';
+  }
+
+  // ── Battery/voltage supply ──
+  {
+    const bw=24,bh=34;
+    rr(ctx,battX-bw,wireY-bh/2,bw*2,bh,5);
+    ctx.fillStyle='#ffffff';
+    ctx.strokeStyle=vStop>0?'#c03020':'#aaaacc'; ctx.lineWidth=2;
+    ctx.shadowColor=vStop>0?'rgba(192,48,32,0.15)':'transparent'; ctx.shadowBlur=vStop>0?12:0;
+    ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle=vStop>0?'#c03020':'#8888aa';
+    ctx.textAlign='center';
+    ctx.font='bold 13px "Space Mono"'; ctx.fillText(vStop>0?vStop.toFixed(2)+' V':'Vs = 0',battX,wireY+4);
+
+    ctx.textAlign='left';
+    // + - terminals: − on right (anode side) to repel electrons, + on left (cathode side)
+    ctx.font='bold 15px "Space Mono"';
+    ctx.fillStyle='#8888aa'; ctx.textAlign='center';
+    ctx.fillText('+',battX-bw-8,wireY-10);
+    ctx.fillStyle='#8888aa';
+    ctx.fillText('−',battX+bw+8,wireY-10);
+    ctx.textAlign='left';
+  }
+
+  // ── Electrons crossing gap ──
+  electrons.forEach(e=>{
+    const er=6;
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(26,74,154,0.85)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(e.x,e.y,er,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(26,74,154,0.7)';
+    ctx.font="bold 8px 'Caveat',cursive"; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('e⁻',e.x,e.y+1);
+    ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+  });
+
+  // ── Photons — envelope wave packets ──
+  {
+    const PULSE_LEN=28, waveLen=14, amp=5, steps=60;
+    photons.forEach(p=>{
+      ctx.save();
+      ctx.strokeStyle=p.col; ctx.lineWidth=2;
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.shadowColor=p.col; ctx.shadowBlur=10;
+      const ux=p.ux, uy=p.uy;
+      const nx=-uy, ny=ux;
+      ctx.beginPath();
+      let started=false;
+      for(let i=0;i<=steps;i++){
+        const t=i/steps;                              // 0=tail 1=lead
+        const d=p.dist - PULSE_LEN*(1-t);            // dist along ray
+        if(d<0) continue;                             // not yet emerged
+        const envelope=Math.pow(Math.sin(Math.PI*t),1.5);
+        const wave=Math.sin((d/waveLen)*Math.PI*2)*amp*envelope;
+        const px=p.ox+d*ux+wave*nx;
+        const py=p.oy+d*uy+wave*ny;
+        if(!started){ctx.moveTo(px,py);started=true;}
+        else ctx.lineTo(px,py);
+      }
+      if(started) ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.restore();
+    });
+  }
+
+
+  // ── Light source — tube body (drawn before photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    rr(ctx,-27,-7,54,14,7);
+    ctx.fillStyle = '#f0f0e8'; ctx.fill();
+    // end pins
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(-31,-3,6,6); ctx.fillRect(25,-3,6,6);
+    // outer outline
+    rr(ctx,-27,-7,54,14,7);
+    ctx.strokeStyle = '#252a3a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── Light source — glow and core (drawn after photons) ──
+  {
+    const ROT = Math.PI / 4;
+    ctx.save();
+    ctx.translate(lX, lY); ctx.rotate(ROT);
+    // soft glow
+    const glow = ctx.createRadialGradient(0,0,0,0,0,26);
+    glow.addColorStop(0, pcol+'33'); glow.addColorStop(1, pcol+'00');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0,0,38,0,Math.PI*2); ctx.fill();
+    // coloured halo around core
+    ctx.strokeStyle = pcol+'99'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // bright white core line
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(20,0); ctx.stroke();
+    // glass sheen
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    rr(ctx,-24,-6,48,5,4); ctx.fill();
+    ctx.restore();
+  }
+
+  // ── Sparks — pencil smudges ──
+  sparks.forEach(s=>{
+    ctx.beginPath(); ctx.arc(s.x,s.y,1.2,0,Math.PI*2);
+    const al=Math.round(s.life*200).toString(16).padStart(2,'0');
+    ctx.fillStyle='#1a4a9a'+al; ctx.fill();
+  });
+
+  // ── Status overlays ──
+
+
+},
+};
+
+const THEME_PCOL = {
+  v1: function(f){
+  const lam=(c/f)*1e9;
+  if(lam<380)return'#c084fc';
+  if(lam<450)return'#818cf8';
+  if(lam<490)return'#60a5fa';
+  if(lam<560)return'#4ade80';
+  if(lam<590)return'#facc15';
+  if(lam<625)return'#fb923c';
+  if(lam<740)return'#f87171';
+  return'#9f1239';
+},
+  v2: function(f){
+  const lam=(c/f)*1e9;
+  if(lam<380)return'#c084fc';
+  if(lam<450)return'#818cf8';
+  if(lam<490)return'#60a5fa';
+  if(lam<560)return'#4ade80';
+  if(lam<590)return'#facc15';
+  if(lam<625)return'#fb923c';
+  if(lam<740)return'#f87171';
+  return'#9f1239';
+},
+  v3: function(f){
+  const lam=(c/f)*1e9;
+  if(lam<380)return'#c084fc';
+  if(lam<450)return'#818cf8';
+  if(lam<490)return'#60a5fa';
+  if(lam<560)return'#4ade80';
+  if(lam<590)return'#facc15';
+  if(lam<625)return'#fb923c';
+  if(lam<740)return'#f87171';
+  return'#9f1239';
+},
+  v4: function(f){
+  const lam=(c/f)*1e9;
+  if(lam<380)return'#c084fc';
+  if(lam<450)return'#818cf8';
+  if(lam<490)return'#60a5fa';
+  if(lam<560)return'#4ade80';
+  if(lam<590)return'#facc15';
+  if(lam<625)return'#fb923c';
+  if(lam<740)return'#f87171';
+  return'#9f1239';
+},
+};
+
+let currentTheme = 'v1';
+function applyTheme(key) {
+  currentTheme = key;
+  document.getElementById('theme-style').textContent = THEME_CSS[key];
+  document.getElementById('theme-font').href = THEME_FONT[key] || '';
+  document.getElementById('themePicker').value = key;
+}
+
+
+const h=6.63e-34, c=3e8, eV=1.6e-19;
+const METALS=[
+  // base | hilite | outline
+  {name:'Caesium',   sym:'Cs', phi:2.10, base:'#a08868', hilite:'#fff4d8', outline:'#483820'},
+  {name:'Potassium', sym:'K',  phi:2.30, base:'#7c7898', hilite:'#e8e4f8', outline:'#2e2a40'},
+  {name:'Copper',    sym:'Cu', phi:4.65, base:'#a86848', hilite:'#ffd8c0', outline:'#48200c'},
+  {name:'Gold',      sym:'Au', phi:5.10, base:'#b8962a', hilite:'#f0d878', outline:'#4a3000'},
+  {name:'Zinc',      sym:'Zn', phi:4.30, base:'#6a8090', hilite:'#d8eaf0', outline:'#1e3040'},
+  {name:'Platinum',  sym:'Pt', phi:5.65, base:'#9a9ca8', hilite:'#f4f6ff', outline:'#303240'},
+];
+
+let metalIdx=0, freq=3e8/(375e-9), intensity=50, vStop=0;
+let emitting=false, ekMax=0, netCurrent=0, firstArrived=false;
+// Rolling average of arrivals over last N frames for stable ammeter reading
+const AVG_WINDOW = 90;
+const arrivalBuf = new Array(AVG_WINDOW).fill(0);
+let arrivalBufIdx = 0;
+
+const canvas=document.getElementById('sim');
+const ctx=canvas.getContext('2d');
+function resize(){canvas.width=canvas.parentElement.clientWidth; canvas.height=Math.round(canvas.width*0.58);}
+resize(); window.addEventListener('resize',resize);
+
+let photons=[], electrons=[], sparks=[], frame=0;
+
+function photonColor(f){ return THEME_PCOL[currentTheme](f); }
+
+function rr(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function geo(){
+  const W=canvas.width, H=canvas.height;
+  // Tube occupies most of the canvas width
+  const tX1=W*0.06, tX2=W*0.88, tY1=H*0.08, tY2=H*0.80;
+  const tW=tX2-tX1, tH=tY2-tY1;
+  // Cathode: left wall of tube
+  const cX=tX1+22, cY1=tY1+tH*0.18, cY2=tY2-tH*0.18;
+  // Anode: right inside tube
+  const aX=tX2-40, aY1=tY1+tH*0.18, aY2=tY2-tH*0.18;
+  // Circuit below
+  const wireY=tY2+38;
+  const ammX=tX1+tW*0.3, battX=tX1+tW*0.65;
+  // Light source above cathode area
+  const lX=cX+160, lY=tY1+30;  // lamp just inside frame
+  return{W,H,tX1,tX2,tY1,tY2,tW,tH,
+         cX,cY1,cY2,cCY:(cY1+cY2)/2,
+         aX,aY1,aY2,aCY:(aY1+aY2)/2,
+         wireY,ammX,battX,lX,lY};
+}
+
+function spawnPhoton(g){
+  // Aim toward a random point on the cathode face
+  const ty = g.cY1 + Math.random() * (g.cY2 - g.cY1);
+  const dx = g.cX + 6 - g.lX;
+  const dy = ty - g.lY;
+  const totalDist = Math.hypot(dx, dy);
+  const ux = dx/totalDist, uy = dy/totalDist;
+  photons.push({
+    ox: g.lX, oy: g.lY,          // origin
+    ux, uy,                        // unit travel direction
+    dist: 0,                       // distance leading edge has travelled
+    totalDist,                     // distance to cathode face
+    col: photonColor(freq)
+  });
+}
+
+function spawnElectron(g,sy){
+  // Electrons travel horizontally only — spread vertically within cathode height
+  const r = Math.random(); const f = 0.05 + 0.95 * (1 - Math.pow(1-r, 3));  // skewed toward vmax
+  const vmax = 2.8 + ekMax * 1.6;
+  const speed = f * vmax;
+  // Spread evenly across cathode surface height for visual clarity
+  const y = g.cY1 + Math.random() * (g.cY2 - g.cY1);
+  electrons.push({x:g.cX+8, y, vx:speed, ekAtEmission: ekMax});
+}
+
+function spawnSparks(x,y,col){
+  for(let i=0;i<6;i++){
+    const a=Math.random()*Math.PI*2, s=0.5+Math.random()*1.5;
+    sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col});
+  }
+}
+
+function updatePhysics(g){
+  frame++;
+  const metal=METALS[metalIdx];
+  const pE=(h*freq)/eV;
+  const wasEmitting = emitting;
+  emitting=pE>=metal.phi;
+  ekMax=emitting?pE-metal.phi:0;
+  if(!emitting) firstArrived=false;   // reset when emission stops
+  // netCurrent updated by electron arrivals at anode (see electron filter below)
+
+  const refE = h*3e8/(375e-9)/eV; // ~3.31 eV reference at 375nm
+  const photonRate = (intensity/100) * (refE/pE) * 0.28;
+  if(Math.random()<photonRate) spawnPhoton(g);
+
+  const PULSE_LEN = 28;
+  photons=photons.filter(p=>{
+    p.dist += 6;
+    // Impact when leading edge reaches cathode face
+    if(p.dist >= p.totalDist){
+      const ix = p.ox + p.totalDist * p.ux;
+      const iy = p.oy + p.totalDist * p.uy;
+      spawnSparks(ix, iy, emitting ? p.col : '#475569');
+      if(emitting) spawnElectron(g, iy);
+      return false;
+    }
+    return true;
+  });
+
+  let arrivals = 0;
+  electrons=electrons.filter(e=>{
+    // Recompute decel every frame from live vStop so changing voltage affects in-flight electrons
+    const vmaxE = 2.8 + e.ekAtEmission * 1.6;
+    const gapPx = g.aX - g.cX;
+    const decel = (vStop / Math.max(e.ekAtEmission, 0.01)) * vmaxE * vmaxE / (2 * gapPx);
+    e.vx -= decel;
+    e.x  += e.vx;
+    // Pure horizontal motion — no vertical component
+    // Reached anode — count it and remove
+    if(e.x >= g.aX - 5){ arrivals++; return false; }
+    // Returned to cathode — remove silently
+    if(e.x <= g.cX + 8) return false;
+    return true;
+  });
+  // Set firstArrived when an electron actually reaches anode
+  if(arrivals > 0) firstArrived = true;
+  // Reset firstArrived if voltage is now blocking all electrons
+  if(vStop >= ekMax && ekMax > 0) firstArrived = false;
+  // Indicative current: only after first arrival, and vStop < ekMax
+  const photonFactor = Math.min(1, refE/pE); // fewer photons = lower current at shorter wavelength
+  const targetI = (firstArrived && emitting && ekMax > 0 && vStop < ekMax)
+    ? Math.max(0.05, Math.min(1, (intensity/100) * photonFactor * (1 - vStop/ekMax)))
+    : 0;
+  netCurrent += (targetI - netCurrent) * 0.06;
+
+  sparks=sparks.filter(s=>{s.x+=s.vx;s.y+=s.vy;s.life-=0.065;return s.life>0;});
+}
+
+// Animated wire flow dots
+let wireDots=[];
+function updateWireDots(g){
+  if(netCurrent>0.02 && frame%4===0){
+    // From anode, around circuit to cathode (conventional current: + to -)
+    wireDots.push({t:0,spd:0.008+netCurrent*0.006});
+  }
+  wireDots=wireDots.filter(d=>{d.t+=d.spd;return d.t<1;});
+}
+
+function getWirePos(t,g){
+  // Wire path: anode → down → left past battery → past ammeter → up → cathode
+  // Segments: anode down, right→left bottom, cathode up
+  const {aX,aY2,wireY,battX,ammX,cX,cY2}=g;
+  // Total path segments
+  const seg=[
+    {from:{x:aX,y:aY2},to:{x:aX,y:wireY}},
+    {from:{x:aX,y:wireY},to:{x:battX+22,y:wireY}},
+    {from:{x:battX+22,y:wireY},to:{x:battX-22,y:wireY}}, // through battery
+    {from:{x:battX-22,y:wireY},to:{x:ammX+22,y:wireY}},
+    {from:{x:ammX+22,y:wireY},to:{x:ammX-22,y:wireY}},   // through ammeter
+    {from:{x:ammX-22,y:wireY},to:{x:cX,y:wireY}},
+    {from:{x:cX,y:wireY},to:{x:cX,y:cY2}},
+  ];
+  // Compute total length
+  let lengths=seg.map(s=>Math.hypot(s.to.x-s.from.x,s.to.y-s.from.y));
+  let total=lengths.reduce((a,b)=>a+b,0);
+  let dist=t*total;
+  for(let i=0;i<seg.length;i++){
+    if(dist<=lengths[i]){
+      const frac=dist/lengths[i];
+      return{x:seg[i].from.x+(seg[i].to.x-seg[i].from.x)*frac,
+             y:seg[i].from.y+(seg[i].to.y-seg[i].from.y)*frac};
+    }
+    dist-=lengths[i];
+  }
+  return seg[seg.length-1].to;
+}
+
+function drawScene(g){ THEME_DRAW[currentTheme](g); }
+function updateUI(){
+  document.getElementById('freqVal').textContent=Math.round(c/freq*1e9)+' nm';
+  document.getElementById('intVal').textContent=intensity+'%';
+  document.getElementById('vstopVal').textContent=vStop.toFixed(2)+' V';
+
+}
+
+// Metal buttons
+const grid=document.getElementById('metalGrid');
+METALS.forEach((m,i)=>{
+  const btn=document.createElement('button');
+  btn.className='metal-btn'+(i===0?' active':'');
+  btn.innerHTML=`<span class="sym">${m.sym}</span>${m.name}`;
+  btn.onclick=()=>{
+    metalIdx=i;
+    document.querySelectorAll('.metal-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+    updateUI();
+  };
+  grid.appendChild(btn);
+});
+
+document.getElementById('freqSlider').addEventListener('input',e=>{freq=(3e8/(parseFloat(e.target.value)*1e-9));firstArrived=false;updateUI();});
+document.getElementById('intSlider').addEventListener('input',e=>{intensity=parseInt(e.target.value);updateUI();});
+document.getElementById('vstopSlider').addEventListener('input',e=>{vStop=parseFloat(e.target.value);updateUI();});
+
+function loop(){
+  const g=geo();
+  updatePhysics(g);
+  drawScene(g);
+  requestAnimationFrame(loop);
+}
+
+
+document.getElementById('themePicker').addEventListener('change', e => {
+  applyTheme(e.target.value);
+});
+
+applyTheme('v1');
+updateUI();
+loop();
+</script>
+</body>
+</html>
